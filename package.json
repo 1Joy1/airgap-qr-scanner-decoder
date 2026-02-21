@@ -1,0 +1,11 @@
+{
+  "name": "airgap-qr-scanner-decoder",
+  "version": "1.0.0",
+  "description": "AIRGAP QR scanner and transaction decoder (single-file build).",
+  "scripts": {
+    "build": "node build/build-inline.js"
+  },
+  "author": "!Joy!",
+  "license": "MIT"
+}
+
