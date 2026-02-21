@@ -266,6 +266,29 @@ textarea {
   display: flex !important;
 }
 
+.justify-content-end {
+  justify-content: end !important;
+}
+.justify-content-start  {
+  justify-content: start !important;;
+}
+.justify-content-center {
+  justify-content: center !important;;
+}
+.mb-0 {
+  margin-bottom: 0 !important;
+}
+.mb-1 {
+  margin-bottom: 1em !important;
+}
+.mb-2 {
+  margin-bottom: 2em !important;
+}
+.my-0 {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
 /* Десктопная версия */
 @media (min-width: 570px) {
   .field-wrap_grid {

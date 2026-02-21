@@ -476,7 +476,8 @@ function parseSignDataHex(signDataHex) {
   // legacy RLP
   const { data: decodedArr } = rlpDecodeBytes(bytes, 0);
   if (Array.isArray(decodedArr)) {
-    const nonce = decodedArr[0], gasPrice = decodedArr[1], gasLimit = decodedArr[2], to = decodedArr[3], value = decodedArr[4], dataBuf = decodedArr[5], v = decodedArr[6], r = decodedArr[7], s = decodedArr[8];
+    const nonce = decodedArr[0], gasPrice = decodedArr[1], gasLimit = decodedArr[2], to = decodedArr[3];
+    const value = decodedArr[4], dataBuf = decodedArr[5], v = decodedArr[6], r = decodedArr[7], s = decodedArr[8];
     return {
       kind: "legacy",
       nonce: nonce ? hexToBigInt("0x"+bytesToHex(nonce)) : "0",
@@ -503,12 +504,12 @@ function decodeEthereumCall(calldataHex) {
   const selector = clean.slice(0,8);
   const argsHex = clean.slice(8);
   const selectorMap = {
-    "a9059cbb": { name:"transfer", inputs:["address","uint256"], desc:"Перевод токенов" },
-    "095ea7b3": { name:"approve", inputs:["address","uint256"], desc:"Разрешение адресу распоряжаться токенами" },
-    "23b872dd": { name:"transferFrom", inputs:["address","address","uint256"], desc:"Позволяет третьей стороне перевести токены от одного адреса к другому, если первый адрес заранее сделал approve." },
-    "40c10f19": { name:"mint", inputs:["address","uint256"], desc:"Создать (выпустить) новые токены." },
-    "42966c68": { name:"burn", inputs:["uint256"], desc:"Уничтожить часть токенов, уменьшив общее предложение." },
-    "39509351": { name:"increaseAllowance", inputs:["address","uint256"], desc:"Увеличить разрешение (allowance) для стороннего адреса (спендера)" }
+    "a9059cbb": { name:"transfer", inputs:["address","uint256"], desc_ru:"Перевод токенов" },
+    "095ea7b3": { name:"approve", inputs:["address","uint256"], desc_ru:"Разрешение адресу распоряжаться токенами" },
+    "23b872dd": { name:"transferFrom", inputs:["address","address","uint256"], desc_ru:"Позволяет третьей стороне перевести токены от одного адреса к другому, если первый адрес заранее сделал approve." },
+    "40c10f19": { name:"mint", inputs:["address","uint256"], desc_ru:"Создать (выпустить) новые токены." },
+    "42966c68": { name:"burn", inputs:["uint256"], desc_ru:"Уничтожить часть токенов, уменьшив общее предложение." },
+    "39509351": { name:"increaseAllowance", inputs:["address","uint256"], desc_ru:"Увеличить разрешение (allowance) для стороннего адреса (спендера)" }
   };
   const fn = selectorMap[selector];
   if (!fn) return { type:"unknown", functionSelector: selector };
@@ -522,7 +523,9 @@ function decodeEthereumCall(calldataHex) {
     else if (typ === "uint256") parsedArgs.push(BigInt("0x"+hex).toString());
     else parsedArgs.push("0x"+hex);
   }
-  const out = { type: "contract_call", function: fn.name+'('+fn.inputs.join(', ')+')', functionName: fn.name, functionSelector: selector, args: parsedArgs, description: fn.desc };
+  // Описание берем из переводов
+  const desc = (typeof t === 'function') ? t('contractFunctions.' + fn.name) : fn.name;
+  const out = { type: "contract_call", function: fn.name+'('+fn.inputs.join(', ')+')', functionName: fn.name, functionSelector: selector, args: parsedArgs, description: desc };
 
   switch (selector) {
     case "a9059cbb": {
@@ -710,19 +713,13 @@ document.body.addEventListener('click', (event) => {
   const outDiv = document.getElementById('result_decode');
   outDiv.innerHTML = '';
 
-
-  let textContent = '';
-
   let input_val = document.getElementById('input').value.trim();
-
 
   try {
     const summary = buildFullSummaryFromUR(input_val);
     // console.log("SUMMARY:", summary);
     if (!summary) {
-      if(textContent) textContent += '<br>';
-      textContent += '❌ Ошибка: summary пуст или отсутствует';
-      outDiv.innerHTML = textContent;
+      outDiv.innerHTML = `<span data-i18n="errors.notSummary" style="padding: 1.5em 0 0 0;display: inline-block;">${t('errors.notSummary')}</span>`;
       return;
     }
 
@@ -730,7 +727,8 @@ document.body.addEventListener('click', (event) => {
     card.className = 'card';
 
     const card_header = document.createElement('h2');
-    card_header.textContent = '📋 Результат декодирования:';
+    card_header.setAttribute('data-i18n', 'decode.result');
+    card_header.textContent = t('decode.result');
     outDiv.appendChild(card_header);
 
     let innerHTML = '';
@@ -740,14 +738,15 @@ document.body.addEventListener('click', (event) => {
       // else if(summary.networkShort === 'BSC') chain_style = 'bnb-style-label';
       innerHTML += `<div class="network-type text-bold text-darkgrey">${CHAIN_LIST_LOGO[summary.chainId] ? CHAIN_LIST_LOGO[summary.chainId].networkLogo : ''}<i class="${chain_style}">${summary.network ? summary.network + ' (' + summary.networkShort + ')' : 'chainId:' + summary.chainId}</i></div>`;
 
-      innerHTML += `<h3 class="contract-type">Тип: ${summary.call?.function ? 'Contract Call' : 'Native Transfer'}</h3>`;
+      const txTypeLabel = summary.call?.function ? t('decode.contractCall') : t('decode.nativeTransfer');
+      innerHTML += `<h3 class="contract-type"><span data-i18n="decode.type">${t('decode.type')}</span> ${txTypeLabel}</h3>`;
 
-      if(summary.call?.function) innerHTML += `<div class="contract-description text-bold ">${summary.token?.name ? summary.token.name+':' : '<span class="text-danger">Неизвестный контракт:</span>'} <span class="text-blue">${summary.call.function}</span></div>`;
-      if(summary.call?.description) innerHTML += `<div class="contract-description "><i>${summary.call.description}</i></div>`;
+      if(summary.call?.function) innerHTML += `<div class="contract-description text-bold ">${summary.token?.name ? summary.token.name+':' : `<span class="text-danger" data-i18n="decode.unknownContract">${t('decode.unknownContract')}</span>:`} <span class="text-blue">${summary.call.function}</span></div>`;
+      if(summary.call?.description) innerHTML += `<div class="contract-description "><i data-i18n="contractFunctions.${summary.call.functionName}">${summary.call.description}</i></div>`;
 
       if(summary.call?.contractAddress) innerHTML += `
         <div class="field-wrap_grid field-wrap-js contract-description text-darkred">
-          <span class="label">Адрес контракта:</span>
+          <span class="label" data-i18n="decode.contractAddress">${t('decode.contractAddress')}</span>
           <span class="address">${summary.call.contractAddress}</span>
         </div>
       `;
@@ -755,26 +754,30 @@ document.body.addEventListener('click', (event) => {
 
     innerHTML += `
       <div class="field-wrap_grid field-wrap-js">
-        <span class="label">Отправитель:</span>
+        <span class="label" data-i18n="decode.sender">${t('decode.sender')}</span>
         <span class="address">${summary.fromAddress || '---'}</span>
       </div>
     `;
 
     if(summary.call?.from_address) innerHTML += `
       <div class="field-wrap_grid field-wrap-js">
-        <span class="label">От кого разрешаем:</span>
+        <span class="label" data-i18n="decode.allowFrom">${t('decode.allowFrom')}</span>
         <span class="address">${summary.call.from_address}</span>
       </div>
     `;
 
-    let label = 'Получатель';
+    let label = t('decode.recipient');
+    let labelKey = 'decode.recipient';
     let to_address = '';
     if(summary.nativeTransfer) to_address = summary.nativeTransfer.to || '';
     else if(summary.call) to_address = summary.call.to_address || summary.call.spender_address || '';
-    if(summary.call?.spender_address) label = 'Кому разрешаем';
+    if(summary.call?.spender_address) {
+      label = t('decode.allowTo');
+      labelKey = 'decode.allowTo';
+    }
     innerHTML += `
       <div class="field-wrap_grid field-wrap-js">
-        <span class="label">${label}:</span>
+        <span class="label" data-i18n="${labelKey}">${label}</span>
         <span class="address">${to_address ||  ''}</span>
       </div>
     `;
@@ -784,20 +787,22 @@ document.body.addEventListener('click', (event) => {
     let tokenLogo = '';
 
     if(summary.nativeTransfer) {
-      amount = Number(summary.nativeTransfer.amountWei) || 0;
+      amount = BigInt(summary.nativeTransfer.amountWei) || 0;
       amountStr = summary.nativeTransfer.amountHuman || '???';
       tokenLogo = CHAIN_LIST_LOGO[summary.chainId] ? '<span class="token_logo">'+CHAIN_LIST_LOGO[summary.chainId].networkLogo + '</span>' : '';
     }
     else if(summary.call) {
-      amount = Number(summary.call.amount) || 0;
-      amountStr = summary.call.amountHuman || '<span class="text-danger"> ≅ </span>'+formatTokenAmount(BigInt(summary.call.amount), 18) +'<span title="Неизвестный контракт! Предположительная разрядность токена 18" class="text-danger"> ⚠️ [18?]</span>';
+      amount = BigInt(summary.call.amount) || 0;
+      const warningText = t('decode.unknownContractWarning');
+      amountStr = summary.call.amountHuman || '<span class="text-danger"> ≅ </span>'+formatTokenAmount(amount, 18) +`<span title="${warningText}" class="text-danger"> ⚠️ [18?]</span>`;
       tokenLogo = summary?.token?.symbol ? '<span class="token_logo">'+TOKENS_LIST_LOGO[summary.token.symbol] + '</span>' : '';
     }
-    if(amount >= 115792089237316195423570985008687907853269984665640564039457584007913129639935) {
-      amountStr = '<span class="text-danger"><без ограничений></span>';
+    const MAX_UINT256 = 115792089237316195423570985008687907853269984665640564039457584007913129639935n;
+    if(amount >= MAX_UINT256) {
+      amountStr = `<span class="text-danger" data-i18n="decode.unlimited">${t('decode.unlimited')}</span>`;
     }
     innerHTML += `
-      <div class="field-wrap d-flex"><strong>Сумма: ${amountStr} ${summary?.token?.symbol || 'unknown'} </strong>${tokenLogo}</div>
+      <div class="field-wrap d-flex"><strong><span data-i18n="decode.amount">${t('decode.amount')}</span> ${amountStr} ${summary?.token?.symbol || t('decode.unknownToken')} </strong>${tokenLogo}</div>
     `;
 
     let gasPriceStr = '';
@@ -806,7 +811,7 @@ document.body.addEventListener('click', (event) => {
       gasPriceStr = formatTokenAmount((summary.txDetails?.gasPrice || summary.txDetails?.maxFeePerGas), 9)+' Gwey';
     }
     if (summary.txDetails?.maxPriorityFeePerGas) {
-      maxPriorityPriceStr = '(чаевые майнеру '+formatTokenAmount(summary.txDetails?.maxPriorityFeePerGas, 9) + ' Gwei)';
+      maxPriorityPriceStr = `(<span data-i18n="decode.minerTip">${t('decode.minerTip')}</span> `+formatTokenAmount(summary.txDetails?.maxPriorityFeePerGas, 9) + ' Gwei)';
     }
 
     let fee = summary.txDetails?.estimatedTotalFeeWei || '';
@@ -814,29 +819,29 @@ document.body.addEventListener('click', (event) => {
       fee = formatTokenAmount(fee, CHAIN_LIST[summary.chainId].nativeDecimals) + ' ' + CHAIN_LIST[summary.chainId].nativeSymbol;
 
     innerHTML += `
-      <div style="font-size: 12px;"><strong>Fee: </strong><i>${fee} </i></div>
-      <div style="font-size: 12px;"><strong>Лимит Газа: </strong><i>${summary.txDetails?.gasLimit || ''}</i></div>
-      <div style="font-size: 12px;"><strong>Цена Газа: </strong><i>${gasPriceStr} ${maxPriorityPriceStr}</i></div>
-      <div style="font-size: 12px;"><strong>Operation: </strong>${summary.txDetails?.nonce || ''}</div>
+      <div style="font-size: 12px;"><strong data-i18n="decode.fee">${t('decode.fee')}</strong> <i>${fee} </i></div>
+      <div style="font-size: 12px;"><strong data-i18n="decode.gasLimit">${t('decode.gasLimit')}</strong> <i>${summary.txDetails?.gasLimit || ''}</i></div>
+      <div style="font-size: 12px;"><strong data-i18n="decode.gasPrice">${t('decode.gasPrice')}</strong> <i>${gasPriceStr} ${maxPriorityPriceStr}</i></div>
+      <div style="font-size: 12px;"><strong data-i18n="decode.operation">${t('decode.operation')}</strong> ${summary.txDetails?.nonce || ''}</div>
     `;
 
     innerHTML += `<div style="margin-bottom: 15px;"></div>`;
 
     innerHTML += `
       <details>
-        <summary class="field-wrap">📄 Показать все данные</summary>
+        <summary class="field-wrap" data-i18n="decode.showFullData">${t('decode.showFullData')}</summary>
         <pre class="code-block">${JSON.stringify(summary, null, 2)}</pre>
       </details>
       <div style="margin-bottom: 15px;"></div>
       `;
     innerHTML += `
-      <div style="font-size: 12px;"><strong>Fingerprint:</strong><i> ${summary.fingerprint || ''}</i></div>
+      <div style="font-size: 12px;"><strong data-i18n="decode.fingerprint">${t('decode.fingerprint')}</strong><i> ${summary.fingerprint || ''}</i></div>
     `;
 
     card.innerHTML = innerHTML;
     outDiv.appendChild(card);
   } catch(e) {
     console.error('e',e);
-    outDiv.textContent = '❌ Ошибка: ' + e.message;
+    outDiv.innerHTML = `<span data-i18n="errors.decodingError" style="padding: 1.5em 0 0 0;display: inline-block;">${t('errors.decodingError')}</span> ` + e.message;
   }
 });
