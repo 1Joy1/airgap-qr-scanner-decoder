@@ -1,5 +1,7 @@
 # AirGap QR Scanner / Decoder (EVM)
 
+[DEMO](https://1joy1.github.io/airgap-qr-scanner-decoder/)
+
 [English](#description) | [Русский](#описание)
 
 ---
@@ -64,7 +66,9 @@ airgap-qr-scanner-decoder/
       qr_scanner.js        # QR scanner controller
       airgap_decoder.js    # transaction decoder
   dist/
-    scandecodeAirGap.html   # bundled single-file version
+    scandecodeAirGap.html  # bundled single-file version
+  docs/
+    index.html             # bundled single-file version for DEMO
   build/
     build-inline.js     # build script (inlines CSS/JS into HTML)
   package.json
@@ -178,9 +182,11 @@ airgap-qr-scanner-decoder/
       jsQR.js              # библиотека чтения QR-кода на чистом JavaScript. https://github.com/cozmo/jsQR/blob/master/dist/jsQR.js
       chains_and_tokens_data.js  # информация о контрактах и токенах (дополните если требуется)
       qr_scanner.js        # управление QR-сканером
-      airgap_decoder.js      # декодер
+      airgap_decoder.js    # декодер
   dist/
-    scandecodeAirGap.html   # собранный однофайловый вариант
+    scandecodeAirGap.html  # собранный однофайловый вариант
+  docs/
+    index.html             # собранный однофайловый вариант для DEMO
   build/
     build-inline.js     # скрипт сборки (inline CSS/JS в HTML)
   package.json
